@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Climate_Temperature",
+    "type": "Number:Temperature",
+    "label": "Temperature",
+    "category": "temperature"
+  },
+  {
+    "name": "Climate_Humidity",
+    "type": "Number:Dimensionless",
+    "label": "Humidity",
+    "category": "humidity"
+  },
+  {
+    "name": "HVAC_Power_Module",
+    "type": "Switch",
+    "label": "HVAC Power",
+    "category": "switch"
+  },
+  {
+    "name": "Security_Door_Sensor",
+    "type": "Contact",
+    "label": "Door Sensor",
+    "category": "door"
+  },
+  {
+    "name": "Security_Device_Battery",
+    "type": "Number:Dimensionless",
+    "label": "Battery Level",
+    "category": "battery"
+  },
+  {
+    "name": "Security_Lighting",
+    "type": "Switch",
+    "label": "Emergency Light",
+    "category": "light"
+  },
+  {
+    "name": "Climate_Status",
+    "type": "String",
+    "label": "Climate Status",
+    "category": "status"
+  },
+  {
+    "name": "Building_Climate_Sensors",
+    "type": "Group",
+    "label": "Climate Sensors",
+    "category": "climate"
+  },
+  {
+    "name": "Building_Climate_System",
+    "type": "Group",
+    "label": "Climate System",
+    "category": "climate"
+  },
+  {
+    "name": "Building_HVAC_Actuators",
+    "type": "Group",
+    "label": "HVAC",
+    "category": "fan"
+  },
+  {
+    "name": "Building_Security_System",
+    "type": "Group",
+    "label": "Security",
+    "category": "lock"
+  },
+  {
+    "name": "Building_Security_Sensors",
+    "type": "Group",
+    "label": "Sensors",
+    "category": "sensor"
+  }
+]

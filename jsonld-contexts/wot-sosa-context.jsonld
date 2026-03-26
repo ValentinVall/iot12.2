@@ -1,0 +1,76 @@
+{
+  "@context": {
+    "@vocab": "https://www.w3.org/2019/wot/json-schema#",
+    "wot": "https://www.w3.org/2019/wot/thing-description#",
+    "sosa": "http://www.w3.org/ns/sosa/",
+    "ssn": "http://www.w3.org/ns/ssn/",
+    "schema": "https://schema.org/",
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "foaf": "http://xmlns.com/foaf/0.1/",
+    "iot": "http://iot.example.org/vocab/",
+    "ocf": "http://openconnectivityfoundation.github.io/core/iot-schema-constants.json#",
+    "ietf": "http://www.ietf.org/rfc/rfc2119",
+    "hctl": "https://www.w3.org/2019/wot/hypermedia#",
+
+    "@vocab_definitions": {
+      "wot:Thing": {
+        "@type": "@id",
+        "@context": "https://www.w3.org/2019/wot/td-context-2019-11-28.jsonld"
+      }
+    },
+
+    "titles": "wot:titles",
+    "descriptions": "wot:descriptions",
+    "id": "@id",
+    "type": "@type",
+    "properties": "wot:properties",
+    "actions": "wot:actions",
+    "events": "wot:events",
+    "forms": "wot:forms",
+    "links": "wot:links",
+    "base": "wot:base",
+    "security": "wot:security",
+    "securityDefinitions": "wot:securityDefinitions",
+    "schemaDefinitions": "wot:schemaDefinitions",
+    "uriVariables": "wot:uriVariables",
+    "created": "schema:dateCreated",
+    "modified": "schema:dateModified",
+    "version": "schema:version",
+    "support": "schema:url",
+
+    "observableProperty": {
+      "@id": "sosa:ObservableProperty",
+      "@type": "@id"
+    },
+    "observedBy": {
+      "@id": "sosa:observedBy",
+      "@type": "@id"
+    },
+    "sensor": {
+      "@id": "sosa:Sensor",
+      "@type": "@id"
+    },
+    "actuator": {
+      "@id": "sosa:Actuator",
+      "@type": "@id"
+    },
+    "actsOn": {
+      "@id": "sosa:actsOn",
+      "@type": "@id"
+    },
+    "phenomenon": "sosa:hasPhenomenon",
+    "unitOfMeasure": "sosa:unitOfMeasure",
+
+    "location": {
+      "@id": "schema:location",
+      "@type": "@id"
+    },
+    "name": "schema:name",
+    "description": "schema:description",
+    "manufacturer": {
+      "@id": "schema:manufacturer",
+      "@type": "@id"
+    },
+    "model": "schema:model"
+  }
+}

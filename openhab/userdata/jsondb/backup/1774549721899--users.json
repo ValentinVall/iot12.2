@@ -1,0 +1,36 @@
+{
+  "admin": {
+    "class": "org.openhab.core.auth.ManagedUser",
+    "value": {
+      "name": "admin",
+      "passwordHash": "zUK0+JdILALCS1l6vn7Mo9LPxOGL/DSdlPp1gYqO4zQ2uDGtinVEGS9TaaCFkWnp7X0GLLK0dSXljfTX9T+skg\u003d\u003d",
+      "passwordSalt": "jz4BWvLhX3Nc0vVraY4oLfE3wFjoESWBpEfeY0v+L9fTDTZyOfF+PX/siDqG+fgOVMLzoQrlqJL2Bs/zUICiMA\u003d\u003d",
+      "roles": [
+        "administrator"
+      ],
+      "sessions": [
+        {
+          "sessionId": "0a9dce69-3412-4424-8751-1cee74c425c7",
+          "refreshToken": "7e6e942956fd41b58d127b0c582c422b",
+          "createdTime": "Mar 26, 2026, 7:44:18 PM",
+          "lastRefreshTime": "Mar 26, 2026, 8:28:41 PM",
+          "clientId": "http://localhost:8080",
+          "redirectUri": "http://localhost:8080",
+          "scope": "admin",
+          "sessionCookie": true
+        },
+        {
+          "sessionId": "b5cd46be-f990-461b-93dc-a3ba760f0b64",
+          "refreshToken": "ae37f64cc81c47ec8ce1b56a5a3c74da",
+          "createdTime": "Mar 26, 2026, 8:20:36 PM",
+          "lastRefreshTime": "Mar 26, 2026, 8:25:22 PM",
+          "clientId": "http://localhost:8080",
+          "redirectUri": "http://localhost:8080",
+          "scope": "admin",
+          "sessionCookie": true
+        }
+      ],
+      "apiTokens": []
+    }
+  }
+}

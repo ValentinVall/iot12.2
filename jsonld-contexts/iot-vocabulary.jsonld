@@ -1,0 +1,115 @@
+{
+  "@context": {
+    "@vocab": "http://iot.example.org/vocab/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "sosa": "http://www.w3.org/ns/sosa/",
+    "ssn": "http://www.w3.org/ns/ssn/",
+    "schema": "https://schema.org/",
+
+    "ClimateSystem": {
+      "@id": "http://iot.example.org/vocab/ClimateSystem",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Climate Control System",
+      "rdfs:comment": "Integrated HVAC and environmental monitoring system"
+    },
+
+    "SecuritySystem": {
+      "@id": "http://iot.example.org/vocab/SecuritySystem",
+      "@type": "rdfs:Class",
+      "rdfs:label": "Security and Access System",
+      "rdfs:comment": "Doors, sensors, lighting, and intrusion detection"
+    },
+
+    "TemperatureSensor": {
+      "@id": "http://iot.example.org/vocab/TemperatureSensor",
+      "@type": "rdfs:Class",
+      "rdfs:subClassOf": "http://www.w3.org/ns/sosa/Sensor",
+      "rdfs:label": "Temperature Sensor",
+          "rdfs:comment": "Measures ambient temperature"
+    },
+
+    "HumiditySensor": {
+      "@id": "http://iot.example.org/vocab/HumiditySensor",
+      "@type": "rdfs:Class",
+      "rdfs:subClassOf": "http://www.w3.org/ns/sosa/Sensor",
+      "rdfs:label": "Humidity Sensor",
+      "rdfs:comment": "Measures relative humidity levels"
+    },
+
+    "HVACActuator": {
+      "@id": "http://iot.example.org/vocab/HVACActuator",
+      "@type": "rdfs:Class",
+      "rdfs:subClassOf": "http://www.w3.org/ns/sosa/Actuator",
+      "rdfs:label": "HVAC Power Control",
+      "rdfs:comment": "Controls heating, ventilation, and air conditioning"
+    },
+
+    "DoorContactSensor": {
+      "@id": "http://iot.example.org/vocab/DoorContactSensor",
+      "@type": "rdfs:Class",
+      "rdfs:subClassOf": "http://www.w3.org/ns/sosa/Sensor",
+      "rdfs:label": "Door Contact Sensor",
+      "rdfs:comment": "Detects door open/close state"
+    },
+
+    "BatteryLevel": {
+      "@id": "http://iot.example.org/vocab/BatteryLevel",
+      "@type": "rdfs:Class",
+      "rdfs:subClassOf": "http://www.w3.org/ns/sosa/ObservableProperty",
+      "rdfs:label": "Battery Level",
+      "rdfs:comment": "Percentage capacity of device battery"
+    },
+
+    "EmergencyLighting": {
+      "@id": "http://iot.example.org/vocab/EmergencyLighting",
+      "@type": "rdfs:Class",
+      "rdfs:subClassOf": "http://www.w3.org/ns/sosa/Actuator",
+      "rdfs:label": "Emergency Lighting",
+      "rdfs:comment": "Safety-critical lighting system"
+    },
+
+    "hasProperty": {
+      "@id": "http://iot.example.org/vocab/hasProperty",
+      "@type": "rdf:Property",
+      "rdfs:label": "has property",
+      "rdfs:comment": "Links device to its observable properties"
+    },
+
+    "hasActuation": {
+      "@id": "http://iot.example.org/vocab/hasActuation",
+      "@type": "rdf:Property",
+      "rdfs:label": "has actuation",
+      "rdfs:comment": "Links device to its actuatable properties"
+    },
+
+    "locatedIn": {
+      "@id": "http://iot.example.org/vocab/locatedIn",
+      "@type": "rdf:Property",
+      "rdfs:label": "located in",
+      "rdfs:comment": "Physical location of the device"
+    },
+
+    "controlledBy": {
+      "@id": "http://iot.example.org/vocab/controlledBy",
+      "@type": "rdf:Property",
+      "rdfs:label": "controlled by",
+      "rdfs:comment": "Which system manages this device"
+    },
+
+    "hasCapability": {
+      "@id": "http://iot.example.org/vocab/hasCapability",
+      "@type": "rdf:Property",
+      "rdfs:label": "has capability",
+      "rdfs:comment": "Functional capability of a device"
+    },
+
+    "monitoringPurpose": {
+      "@id": "http://iot.example.org/vocab/monitoringPurpose",
+      "@type": "rdf:Property",
+      "rdfs:label": "monitoring purpose",
+      "rdfs:comment": "Primary purpose for sensor use"
+    }
+  }
+}

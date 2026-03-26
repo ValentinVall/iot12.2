@@ -1,0 +1,331 @@
+// ==========================================
+// HTTP Servlet Rules for WoT REST API
+// Handles all /wot/* endpoint requests
+// ==========================================
+
+import org.openhab.core.library.types.*
+import org.openhab.core.items.ItemRegistry
+import java.nio.file.Files
+import java.nio.file.Paths
+import java.nio.file.StandardOpenOption
+import java.io.File
+import com.google.gson.*
+import java.time.ZonedDateTime
+
+val String TD_DIRECTORY = "/openhab/conf/thing-descriptions"
+val String TD_REGISTRY = "/openhab/conf/td-registry.json"
+
+/**
+ * REST endpoint: GET /wot/things
+ * Returns collection of all Thing Descriptions
+ */
+rule "WoT REST: List All Things"
+when
+    Channel "http:url:LocalHttpBinding:things:request" received update "GET"
+then
+    logInfo("WoT-REST", "Request: List all things")
+    
+    val collection = buildThingCollection()
+    postUpdate("WoT_REST_Response", collection)
+end
+
+/**
+ * REST endpoint: GET /wot/things/{id}
+ * Returns specific Thing Description
+ */
+rule "WoT REST: Get Thing by ID"
+when
+    Channel "http:url:LocalHttpBinding:thing:request" received update
+then
+    logInfo("WoT-REST", "Request: Get thing")
+    
+    val thingId = getTriggeringItem.state.toString.split("/").last
+    val td = loadThingDescription(thingId)
+    
+    postUpdate("WoT_REST_Thing_Response", 
+        if (td !== null) td else "{\"error\":\"Not found\"}")
+end
+
+/**
+ * REST endpoint: GET /wot/directory
+ * Returns Thing registry with metadata
+ */
+rule "WoT REST: Get Directory"
+when
+    Channel "http:url:LocalHttpBinding:directory:request" received update "GET"
+then
+    logInfo("WoT-REST", "Request: Get directory")
+    
+    val directory = buildDirectory()
+    postUpdate("WoT_REST_Directory_Response", directory)
+end
+
+/**
+ * REST endpoint: GET /wot/directory/search
+ * Semantic search over Things
+ */
+rule "WoT REST: Search Directory"
+when
+    Channel "http:url:LocalHttpBinding:search:request" received update
+then
+    logInfo("WoT-REST", "Request: Search directory")
+    
+    val query = getTriggeringItem.state.toString
+    val results = searchThings(query)
+    
+    postUpdate("WoT_REST_Search_Response", results)
+end
+
+/**
+ * REST endpoint: GET /wot-contexts/{name}
+ * Returns JSON-LD context definitions
+ */
+rule "WoT REST: Get Context"
+when
+    Channel "http:url:LocalHttpBinding:context:request" received update
+then
+    logInfo("WoT-REST", "Request: Get JSON-LD context")
+    
+    val contextName = getTriggeringItem.state.toString
+    val context = loadJsonLdContext(contextName)
+    
+    postUpdate("WoT_REST_Context_Response", context)
+end
+
+/**
+ * REST endpoint: POST /wot/validate
+ * Validate Thing Description against WoT schema
+ */
+rule "WoT REST: Validate Thing Description"  
+when
+    Channel "http:url:LocalHttpBinding:validate:request" received update
+then
+    logInfo("WoT-REST", "Request: Validate TD")
+    
+    val tdJson = getTriggeringItem.state.toString
+    val validation = validateThingDescription(tdJson)
+    
+    postUpdate("WoT_REST_Validation_Response", validation)
+end
+
+// ==============================================
+// Helper Functions
+// ==============================================
+
+/**
+ * Build Thing collection response
+ */
+def String buildThingCollection() {
+    try {
+        val collection = newJsonObject => [
+            addProperty("@context", 
+                "https://www.w3.org/2019/wot/td-context-2019-11-28.jsonld")
+            addProperty("type", "IndividualResourceCollection")
+            addProperty("title", "OpenHAB WoT Things")
+        ]
+        
+        val members = new JsonArray
+        
+        val tdDir = new File(TD_DIRECTORY)
+        if (tdDir.exists && tdDir.isDirectory) {
+            tdDir.listFiles([f|f.name.endsWith(".td.json")]).forEach[file |
+                try {
+                    val tdContent = new String(Files.readAllBytes(file.toPath))
+                    val td = JsonParser.parseString(tdContent).asJsonObject
+                    
+                    val member = newJsonObject => [
+                        addProperty("@id", td.get("id").asString)
+                        addProperty("title", td.get("title").asString)
+                        addProperty("href", "/wot/things/" + file.name.split("\\.").get(0))
+                    ]
+                    members.add(member)
+                } catch(Exception e) {
+                    logError("WoT-REST", "Error reading TD: " + file.name)
+                }
+            ]
+        }
+        
+        collection.add("members", members)
+        collection.addProperty("modified", ZonedDateTime.now.toString)
+        
+        return collection.toString
+    } catch(Exception e) {
+        logError("WoT-REST", "Error building collection: " + e.message)
+        return "{\"error\":\"Internal error\"}"
+    }
+}
+
+/**
+ * Load specific Thing Description from file
+ */
+def String loadThingDescription(String thingId) {
+    try {
+        val tdPath = Paths.get(TD_DIRECTORY + "/" + thingId + ".td.json")
+        if (!Files.exists(tdPath)) {
+            return null
+        }
+        
+        return new String(Files.readAllBytes(tdPath))
+    } catch(Exception e) {
+        logError("WoT-REST", "Error loading TD: " + e.message)
+        return null
+    }
+}
+
+/**
+ * Build directory listing
+ */
+def String buildDirectory() {
+    try {
+        val registry = readRegistry()
+        
+        return registry.toString
+    } catch(Exception e) {
+        logError("WoT-REST", "Error building directory: " + e.message)
+        return "{\"error\":\"Internal error\"}"
+    }
+}
+
+/**
+ * Search Things semantically
+ */
+def String searchThings(String query) {
+    val result = newJsonObject => [
+        addProperty("@context", 
+            "https://www.w3.org/2019/wot/td-context-2019-11-28.jsonld")
+        addProperty("query", query)
+    ]
+    
+    val results = new JsonArray
+    
+    try {
+        val registry = readRegistry()
+        val things = registry.getAsJsonArray("things")
+        
+        things.forEach[thingElem |
+            val thing = thingElem.asJsonObject
+            val title = thing.get("title").asString.toLowerCase
+            
+            if (title.contains(query.toLowerCase)) {
+                results.add(thing)
+            }
+        ]
+        
+        result.add("results", results)
+        result.addProperty("totalResults", results.size)
+    } catch(Exception e) {
+        logError("WoT-REST", "Error searching: " + e.message)
+    }
+    
+    return result.toString
+}
+
+/**
+ * Load JSON-LD context
+ */
+def String loadJsonLdContext(String contextName) {
+    try {
+        val contextPath = Paths.get(
+            "/openhab/conf/transform/" + contextName + ".jsonld")
+        
+        if (!Files.exists(contextPath)) {
+            return "{\"error\":\"Context not found\"}"
+        }
+        
+        return new String(Files.readAllBytes(contextPath))
+    } catch(Exception e) {
+        logError("WoT-REST", "Error loading context: " + e.message)
+        return "{\"error\":\"Internal error\"}"
+    }
+}
+
+/**
+ * Validate Thing Description
+ */
+def String validateThingDescription(String tdJson) {
+    val validation = newJsonObject => [
+        addProperty("valid", true)
+        addProperty("schemaVersion", "WoT-TD-1.1")
+    ]
+    
+    val errors = new JsonArray
+    val warnings = new JsonArray
+    
+    try {
+        val td = JsonParser.parseString(tdJson).asJsonObject
+        
+        // Check required fields
+        if (!td.has("@context")) {
+            errors.add("Missing '@context'")
+        }
+        if (!td.has("id") && !td.has("@id")) {
+            errors.add("Missing 'id'")
+        }
+        if (!td.has("title")) {
+            errors.add("Missing 'title'")
+        }
+        
+        // Check for interaction patterns
+        val hasProperties = td.has("properties") && 
+            td.getAsJsonObject("properties").size > 0
+        val hasActions = td.has("actions") && 
+            td.getAsJsonObject("actions").size > 0
+        val hasEvents = td.has("events") && 
+            td.getAsJsonObject("events").size > 0
+        
+        if (!hasProperties && !hasActions && !hasEvents) {
+            errors.add("Must have at least one property, action, or event")
+        }
+        
+        if (!td.has("security")) {
+            warnings.add("No security definitions")
+        }
+        
+        validation.addProperty("valid", errors.size == 0)
+    } catch(Exception e) {
+        validation.addProperty("valid", false)
+        errors.add("Invalid JSON: " + e.message)
+    }
+    
+    validation.add("errors", errors)
+    validation.add("warnings", warnings)
+    
+    return validation.toString
+}
+
+/**
+ * Read Thing registry from file
+ */
+def JsonObject readRegistry() {
+    try {
+        val registryPath = Paths.get(TD_REGISTRY)
+        if (!Files.exists(registryPath)) {
+            return newJsonObject => [
+                add("things", new JsonArray)
+                addProperty("lastUpdated", ZonedDateTime.now.toString)
+            ]
+        }
+        
+        val registryContent = new String(Files.readAllBytes(registryPath))
+        return JsonParser.parseString(registryContent).asJsonObject
+    } catch(Exception e) {
+        logError("WoT-REST", "Error reading registry: " + e.message)
+        return newJsonObject
+    }
+}
+
+/**
+ * Helper to create JSON objects
+ */
+def JsonObject newJsonObject() {
+    return new JsonObject
+}
+
+/**
+ * Helper to create JSON object with builder
+ */
+def JsonObject newJsonObject(java.util.function.Consumer<JsonObject> builder) {
+    val obj = new JsonObject
+    builder.accept(obj)
+    return obj
+}

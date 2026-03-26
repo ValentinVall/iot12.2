@@ -1,0 +1,147 @@
+{
+  "@context": [
+    "https://www.w3.org/2019/wot/td-context-2019-11-28.jsonld",
+    "http://localhost:8080/wot-contexts/sosa-context.jsonld",
+    "http://localhost:8080/wot-contexts/iot-vocabulary.jsonld"
+  ],
+  "type": ["Thing"],
+  "id": "http://localhost:8080/wot/things/HVAC_Power_Module",
+  "title": "HVAC Power Control",
+  "description": "Controls the main power switch for the HVAC (Heating, Ventilation, and Air Conditioning) system",
+  "base": "http://localhost:8080/rest",
+  "@semantics": {
+    "type": "sosa:Actuator",
+    "actsOn": "ClimateCondition",
+    "hasActuation": "PowerControl",
+    "description": "HVAC system power control"
+  },
+  "created": "2026-03-26T10:00:00Z",
+  "modified": "2026-03-26T10:30:00Z",
+  "version": {
+    "instance": "1.0.0"
+  },
+  "security": ["nosec_sc"],
+  "securityDefinitions": {
+    "nosec_sc": {
+      "scheme": "nosec"
+    }
+  },
+  "properties": {
+    "HVAC_Power_Module": {
+      "title": "HVAC Power State",
+      "description": "Current on/off state of the HVAC system",
+      "type": "boolean",
+      "readOnly": false,
+      "observable": true,
+      "@semantics": {
+        "type": "sosa:ActuatableProperty",
+        "phenomenon": "powerState"
+      },
+      "forms": [
+        {
+          "href": "/items/HVAC_Power_Module/state",
+          "contentType": "application/json",
+          "op": "readproperty",
+          "htv:methodName": "GET"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "setPower": {
+      "title": "Set HVAC Power",
+      "description": "Turn HVAC system on or off",
+      "input": {
+        "type": "boolean",
+        "description": "True to turn on, false to turn off"
+      },
+      "@semantics": {
+        "type": "sosa:Actuation",
+        "actsOn": "PowerControl"
+      },
+      "forms": [
+        {
+          "href": "/items/HVAC_Power_Module",
+          "contentType": "application/json",
+          "op": "invokeaction",
+          "htv:methodName": "POST"
+        }
+      ],
+      "safe": false,
+      "idempotent": true
+    },
+    "togglePower": {
+      "title": "Toggle HVAC Power",
+      "description": "Switch HVAC to opposite state (on to off, off to on)",
+      "@semantics": {
+        "type": "sosa:Actuation"
+      },
+      "forms": [
+        {
+          "href": "/items/HVAC_Power_Module/toggle",
+          "contentType": "application/json",
+          "op": "invokeaction",
+          "htv:methodName": "POST"
+        }
+      ],
+      "safe": false,
+      "idempotent": false
+    }
+  },
+  "events": {
+    "HVAC_Power_Module_Changed": {
+      "title": "Power State Changed",
+      "description": "Emitted when HVAC power state changes",
+      "data": {
+        "type": "boolean",
+        "description": "New power state"
+      },
+      "@semantics": {
+        "type": "sosa:Observation"
+      },
+      "forms": [
+        {
+          "href": "/sse?topics=smarthome/items/HVAC_Power_Module/statechanged",
+          "contentType": "text/event-stream",
+          "op": "subscribeevent",
+          "subprotocol": "sse"
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "type",
+      "href": "https://www.w3.org/2019/wot/thing-description#Thing",
+      "type": "application/ld+json"
+    },
+    {
+      "rel": "self",
+      "href": "http://localhost:8080/wot/things/HVAC_Power_Module",
+      "type": "application/ld+json"
+    },
+    {
+      "rel": "describedBy",
+      "href": "http://localhost:8080/wot/things/HVAC_Power_Module/schema",
+      "type": "application/json-schema"
+    },
+    {
+      "rel": "http://www.w3.org/ns/sosa/actsOn",
+      "href": "http://iot.example.org/systems/climate-control",
+      "type": "application/ld+json"
+    }
+  ],
+  "_metadata": {
+    "wot:title": "HVAC Power Control",
+    "wot:description": "Controls main power to HVAC system",
+    "wot:readOnly": "false",
+    "wot:observable": "true",
+    "wot:type": "boolean",
+    "schema:machineControl": "true",
+    "location": "Building/HVAC Equipment Room",
+    "manufacturer": "OpenHAB",
+    "model": "Virtual Actuator",
+    "controlled_properties": ["Climate_Temperature", "Climate_Humidity"],
+    "safety_critical": "true"
+  }
+}

@@ -1,0 +1,12 @@
+// Semantic IoT Items - Simple
+Group Climate_Sensors "Climate"
+Group HVAC_Group "HVAC"
+Group Security_Group "Security"
+
+Number:Temperature Climate_Temperature "Temperature" <temperature> (Climate_Sensors)
+Number:Dimensionless Climate_Humidity "Humidity" <humidity> (Climate_Sensors)
+Switch HVAC_Power_Module "HVAC" <switch> (HVAC_Group)
+Contact Security_Door_Sensor "Door" <door> (Security_Group)
+Number:Dimensionless Security_Device_Battery "Battery" <battery> (Security_Group)
+Switch Security_Lighting "Light" <light> (Security_Group)
+String Climate_Status "Status" <status>

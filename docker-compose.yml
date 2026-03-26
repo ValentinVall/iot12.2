@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:latest
+    container_name: iot_mosquitto
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-log:/mosquitto/log
+    environment:
+      TZ: "Europe/Kyiv"
+    networks:
+      - iot-network
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-h", "localhost", "-t", "$$SYS/broker/clients/total", "-E", "-u", "test", "-P", "test"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  openhab:
+    image: openhab/openhab:4.1.1
+    container_name: iot_openhab
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+      - "5007:5007"
+    volumes:
+      - openhab-addons:/openhab/addons
+      - ./openhab/conf:/openhab/conf
+      - ./openhab/userdata:/openhab/userdata
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+    environment:
+      OPENHAB_HTTP_PORT: "8080"
+      OPENHAB_HTTPS_PORT: "8443"
+      EXTRA_JAVA_OPTS: "-Duser.timezone=Europe/Kyiv -Xmx1024m"
+      JAVA_TOOL_OPTIONS: "-Xms512m -Xmx1024m"
+    networks:
+      - iot-network
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/rest/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  mosquitto-data:
+  mosquitto-log:
+  openhab-addons:
+
+networks:
+  iot-network:
+    driver: bridge

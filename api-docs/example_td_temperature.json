@@ -1,0 +1,109 @@
+{
+  "@context": [
+    "https://www.w3.org/2019/wot/td-context-2019-11-28.jsonld",
+    "http://localhost:8080/wot-contexts/sosa-context.jsonld",
+    "http://localhost:8080/wot-contexts/iot-vocabulary.jsonld"
+  ],
+  "type": ["Thing"],
+  "id": "http://localhost:8080/wot/things/Climate_Temperature",
+  "title": "Temperature Sensor",
+  "description": "Measures ambient temperature in the building climate control system",
+  "base": "http://localhost:8080/rest",
+  "@semantics": {
+    "type": "sosa:ObservableProperty",
+    "observedBy": "TemperatureSensor1",
+    "phenomenon": "temperature",
+    "unitOfMeasure": "Celsius",
+    "description": "Indoor temperature measurement"
+  },
+  "created": "2026-03-26T10:00:00Z",
+  "modified": "2026-03-26T10:30:00Z",
+  "version": {
+    "instance": "1.0.0"
+  },
+  "security": ["nosec_sc"],
+  "securityDefinitions": {
+    "nosec_sc": {
+      "scheme": "nosec"
+    }
+  },
+  "properties": {
+    "Climate_Temperature": {
+      "title": "Current Temperature Reading",
+      "description": "Real-time indoor temperature in degrees Celsius",
+      "type": "number",
+      "unit": "Celsius",
+      "readOnly": true,
+      "observable": true,
+      "minimum": -50,
+      "maximum": 60,
+      "@semantics": {
+        "type": "sosa:ObservableProperty",
+        "phenomenon": "temperature"
+      },
+      "forms": [
+        {
+          "href": "/items/Climate_Temperature/state",
+          "contentType": "application/json",
+          "op": "readproperty",
+          "htv:methodName": "GET"
+        }
+      ]
+    }
+  },
+  "events": {
+    "Climate_TemperatureChanged": {
+      "title": "Temperature State Changed",
+      "description": "Emitted when temperature reading changes",
+      "data": {
+        "type": "number",
+        "unit": "Celsius",
+        "description": "New temperature value"
+      },
+      "@semantics": {
+        "type": "sosa:Observation"
+      },
+      "forms": [
+        {
+          "href": "/sse?topics=smarthome/items/Climate_Temperature/statechanged",
+          "contentType": "text/event-stream",
+          "op": "subscribeevent",
+          "subprotocol": "sse"
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "type",
+      "href": "https://www.w3.org/2019/wot/thing-description#Thing",
+      "type": "application/ld+json"
+    },
+    {
+      "rel": "self",
+      "href": "http://localhost:8080/wot/things/Climate_Temperature",
+      "type": "application/ld+json"
+    },
+    {
+      "rel": "describedBy",
+      "href": "http://localhost:8080/wot/things/Climate_Temperature/schema",
+      "type": "application/json-schema"
+    },
+    {
+      "rel": "http://www.w3.org/ns/sosa/isObservedBy",
+      "href": "http://iot.example.org/sensors/temp-001",
+      "type": "application/ld+json"
+    }
+  ],
+  "_metadata": {
+    "wot:title": "Temperature Sensor",
+    "wot:description": "Measures ambient temperature in the building",
+    "wot:readOnly": "true",
+    "wot:observable": "true",
+    "wot:type": "number",
+    "schema:unitCode": "CEL",
+    "location": "Building/Climate Control System",
+    "manufacturer": "OpenHAB",
+    "model": "Virtual Sensor"
+  }
+}

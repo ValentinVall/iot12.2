@@ -1,0 +1,333 @@
+// ==========================================
+// OpenHAB Rules for WoT Thing Description
+// Automatic TD generation and management
+// ==========================================
+
+import org.openhab.core.items.ItemRegistry
+import org.openhab.core.items.events.ItemStateChangedEvent
+import org.openhab.core.items.metadata.ItemMetadata
+import org.openhab.core.library.types.*
+import org.openhab.core.types.UnDefType
+import org.openhab.core.events.EventPublisher
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.Paths
+import java.nio.file.StandardOpenOption
+import com.google.gson.*
+import java.time.ZonedDateTime
+
+val String CONF_PATH = "/openhab/conf"
+val String TD_DIRECTORY = CONF_PATH + "/thing-descriptions"
+val String TD_REGISTRY = CONF_PATH + "/td-registry.json"
+
+/**
+ * Initialize TD directory and registry on startup
+ */
+rule "Initialize WoT Thing Description System"
+when
+    System started
+then
+    logInfo("WoT-TD", "=== Initializing WoT Thing Description System ===")
+    
+    // Create TD directory if it doesn't exist
+    val tdDir = new File(TD_DIRECTORY)
+    if (!tdDir.exists()) {
+        tdDir.mkdirs()
+        logInfo("WoT-TD", "Created TD directory: " + TD_DIRECTORY)
+    }
+    
+    // Initialize TD registry
+    val registryPath = Paths.get(TD_REGISTRY)
+    if (!Files.exists(registryPath)) {
+        val initialRegistry = newJsonObject([
+            "things" -> new JsonArray,
+            "lastUpdated" -> ZonedDateTime.now.toString,
+            "version" -> "1.0.0"
+        ])
+        Files.write(registryPath, initialRegistry.toString.getBytes, 
+            StandardOpenOption.CREATE_NEW)
+        logInfo("WoT-TD", "Created TD registry: " + TD_REGISTRY)
+    }
+    
+    logInfo("WoT-TD", "WoT Thing Description System initialized successfully")
+    
+    // Trigger initial TD generation for all semantic items
+    Thread.sleep(2000)
+    postUpdate("WoT_TD_GenerationTrigger", "INIT")
+end
+
+/**
+ * Generate Thing Descriptions for all semantic items
+ */
+rule "Generate Thing Descriptions for Semantic Items"
+when
+    Item WoT_TD_GenerationTrigger received command INIT or
+    Item WoT_TD_GenerationTrigger changed
+then
+    logInfo("WoT-TD", "Starting Thing Description generation for all items...")
+    
+    val itemRegistry = getService(ItemRegistry)
+    var successCount = 0
+    var errorCount = 0
+    
+    itemRegistry.items.filter[
+        metadata.get("semanticProperty") !== null ||
+        metadata.get("iotMetadata") !== null
+    ].forEach[item |
+        try {
+            val td = generateThingDescription(item)
+            if (td !== null) {
+                saveThingDescription(item.name, td)
+                registerInDirectory(item.name, td)
+                successCount = successCount + 1
+                logInfo("WoT-TD", "Generated TD for: " + item.name)
+            }
+        } catch(Exception e) {
+            errorCount = errorCount + 1
+            logError("WoT-TD", "Failed to generate TD for " + item.name + ": " + e.message)
+        }
+    ]
+    
+    logInfo("WoT-TD", 
+        "Thing Description generation complete - Success: " + successCount + 
+        ", Errors: " + errorCount)
+end
+
+/**
+ * Update Thing Description when item state changes
+ */
+rule "Update TD on Item State Change"
+when
+    Member of Building_Climate_Sensors changed or
+    Member of Building_HVAC_Actuators changed or
+    Member of Building_Security_Sensors changed or
+    Member of Building_Security_System changed
+then
+    val item = triggeringItem
+    logInfo("WoT-TD", "Item changed, updating TD: " + item.name)
+    
+    try {
+        val td = generateThingDescription(item)
+        saveThingDescription(item.name, td)
+        
+        // Update registry timestamp
+        updateRegistryTimestamp()
+        
+        // Publish event for external subscribers
+        publishEvent("wot/td/updated", item.name)
+    } catch(Exception e) {
+        logError("WoT-TD", "Error updating TD: " + e.message)
+    }
+end
+
+/**
+ * Generate Thing Description object from item
+ */
+def JsonObject generateThingDescription(Item item) {
+    val td = newJsonObject
+    val itemRegistry = getService(ItemRegistry)
+    
+    // Basic TD fields
+    td.addProperty("@context", new JsonArray => [
+        add("https://www.w3.org/2019/wot/td-context-2019-11-28.jsonld")
+        add("http://localhost:8080/wot-contexts/sosa-context.jsonld")
+        add("http://localhost:8080/wot-contexts/iot-vocabulary.jsonld")
+    ])
+    
+    td.addProperty("type", new JsonArray => [add("Thing")])
+    td.addProperty("id", "http://localhost:8080/wot/things/" + item.name)
+    td.addProperty("title", item.label ?: item.name)
+    td.addProperty("base", "http://localhost:8080/rest")
+    td.addProperty("version", newJsonObject => [
+        addProperty("instance", "1.0.0")
+    ])
+    
+    // Add semantic annotations if available
+    val semanticMeta = item.metadata.get("semanticProperty")
+    if (semanticMeta !== null) {
+        val semantics = newJsonObject
+        semanticMeta.configuration.forEach[key, value |
+            semantics.addProperty(key, value.toString)
+        ]
+        td.addProperty("@semantics", semantics)
+    }
+    
+    // Generate properties
+    val properties = newJsonObject
+    if (item.acceptedDataTypes.contains(UnDefType.UNDEF) || 
+        item.state !== null && item.state !== UnDefType.UNDEF) {
+        properties.addProperty(item.name, newJsonObject => [
+            addProperty("title", item.label ?: item.name)
+            addProperty("readOnly", false)
+            addProperty("observable", true)
+            addProperty("type", mapItemTypeToJsonSchema(item.type))
+            addProperty("forms", new JsonArray => [
+                add(newJsonObject => [
+                    addProperty("href", "/items/" + item.name + "/state")
+                    addProperty("contentType", "application/json")
+                    addProperty("op", "readproperty")
+                ])
+            ])
+        ])
+    }
+    td.addProperty("properties", properties)
+    
+    // Generate actions for writable items
+    val actions = newJsonObject
+    if (!item.type.equals("Contact") && !item.type.equals("DateTime")) {
+        actions.addProperty("set" + item.name, newJsonObject => [
+            addProperty("title", "Set " + (item.label ?: item.name))
+            addProperty("input", newJsonObject => [
+                addProperty("type", mapItemTypeToJsonSchema(item.type))
+            ])
+            addProperty("forms", new JsonArray => [
+                add(newJsonObject => [
+                    addProperty("href", "/items/" + item.name)
+                    addProperty("contentType", "application/json")
+                    addProperty("op", "invokeaction")
+                    addProperty("htv:methodName", "POST")
+                ])
+            ])
+        ])
+    }
+    td.addProperty("actions", actions)
+    
+    // Generate events
+    val events = newJsonObject
+    events.addProperty(item.name + "Changed", newJsonObject => [
+        addProperty("title", (item.label ?: item.name) + " Changed")
+        addProperty("data", newJsonObject => [
+            addProperty("type", mapItemTypeToJsonSchema(item.type))
+        ])
+        addProperty("forms", new JsonArray => [
+            add(newJsonObject => [
+                addProperty("href", "/sse?topics=smarthome/items/" + item.name + "/statechanged")
+                addProperty("contentType", "text/event-stream")
+                addProperty("op", "subscribeevent")
+            ])
+        ])
+    ])
+    td.addProperty("events", events)
+    
+    // Security definitions
+    td.addProperty("security", new JsonArray => [add("nosec")])
+    
+    // Add timestamps
+    td.addProperty("created", ZonedDateTime.now.toString)
+    td.addProperty("modified", ZonedDateTime.now.toString)
+    
+    return td
+}
+
+/**
+ * Save Thing Description to file
+ */
+def void saveThingDescription(String itemName, JsonObject td) {
+    try {
+        val filePath = Paths.get(TD_DIRECTORY + "/" + itemName + ".td.json")
+        Files.write(filePath, td.toString.getBytes, 
+            StandardOpenOption.CREATE, 
+            StandardOpenOption.TRUNCATE_EXISTING)
+        logInfo("WoT-TD", "Saved TD for: " + itemName)
+    } catch(Exception e) {
+        logError("WoT-TD", "Error saving TD: " + e.message)
+    }
+}
+
+/**
+ * Register Thing Description in directory
+ */
+def void registerInDirectory(String itemName, JsonObject td) {
+    try {
+        val registryPath = Paths.get(TD_REGISTRY)
+        val registryContent = new String(Files.readAllBytes(registryPath))
+        val registry = JsonParser.parseString(registryContent).asJsonObject
+        
+        val things = registry.getAsJsonArray("things")
+        val entry = newJsonObject => [
+            addProperty("title", td.get("title").asString)
+            addProperty("id", td.get("id").asString)
+            addProperty("href", "/wot/things/" + itemName)
+            addProperty("modified", ZonedDateTime.now.toString)
+        ]
+        
+        // Remove old entry if exists
+        val iterator = things.iterator
+        while(iterator.hasNext) {
+            val elem = iterator.next
+            if (elem.asJsonObject.get("id").asString.equals(entry.get("id").asString)) {
+                iterator.remove
+                break
+            }
+        }
+        
+        things.add(entry)
+        registry.addProperty("lastUpdated", ZonedDateTime.now.toString)
+        
+        Files.write(registryPath, registry.toString.getBytes,
+            StandardOpenOption.TRUNCATE_EXISTING)
+        
+        logInfo("WoT-TD", "Registered in directory: " + itemName)
+    } catch(Exception e) {
+        logError("WoT-TD", "Error registering in directory: " + e.message)
+    }
+}
+
+/**
+ * Update registry timestamp
+ */
+def void updateRegistryTimestamp() {
+    try {
+        val registryPath = Paths.get(TD_REGISTRY)
+        val registryContent = new String(Files.readAllBytes(registryPath))
+        val registry = JsonParser.parseString(registryContent).asJsonObject
+        registry.addProperty("lastUpdated", ZonedDateTime.now.toString)
+        
+        Files.write(registryPath, registry.toString.getBytes,
+            StandardOpenOption.TRUNCATE_EXISTING)
+    } catch(Exception e) {
+        logError("WoT-TD", "Error updating registry: " + e.message)
+    }
+}
+
+/**
+ * Map OpenHAB item types to JSON Schema types
+ */
+def String mapItemTypeToJsonSchema(String itemType) {
+    switch itemType {
+        case "Switch": return "boolean"
+        case "Dimmer": return "number"
+        case "Number": return "number"
+        case "Number:Temperature": return "number"
+        case "String": return "string"
+        case "Contact": return "boolean"
+        case "DateTime": return "string"
+        case "Color": return "string"
+        default: return "object"
+    }
+}
+
+/**
+ * Publish events for TD updates
+ */
+def void publishEvent(String topic, String value) {
+    logDebug("WoT-TD", "Event published: " + topic + " = " + value)
+}
+
+/**
+ * Helper to create JSON objects
+ */
+def JsonObject newJsonObject() {
+    return new JsonObject
+}
+
+/**
+ * Helper to create JSON object with initial properties
+ */
+def JsonObject newJsonObject(java.util.Map<String, Object> props) {
+    val obj = new JsonObject
+    props.forEach[key, value |
+        obj.addProperty(key, value.toString)
+    ]
+    return obj
+}

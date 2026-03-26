@@ -1,0 +1,24 @@
+sitemap iot label="Semantic IoT Dashboard" icon="house" {
+    
+    Frame label="🌡️ Климатическая система" icon="climate" {
+        Number item=Climate_Temperature label="Температура [%.1f °C]" icon="temperature"
+        Setpoint item=Climate_Temperature minValue=15 maxValue=30 step=1
+        Number item=Climate_Humidity label="Влажность [%d %%]" icon="humidity"
+        Switch item=HVAC_Power_Module label="Кондиционирование" icon="switch"
+        Text item=Climate_Status label="Статус системы"
+    }
+    
+    Frame label="🔒 Система безопасности" icon="lock" {
+        Contact item=Security_Door_Sensor label="Входная дверь" icon="door"
+        Number item=Security_Device_Battery label="Батарея датчика [%d %%]" icon="battery"
+        Switch item=Security_Lighting label="Аварийное освещение" icon="light"
+    }
+    
+    Frame label="📊 Вся система" icon="settings" {
+        Group item=Building_Climate_Sensors label="Датчики климата"
+        Group item=Building_Climate_System label="Система климата"
+        Group item=Building_HVAC_Actuators label="HVAC управление"
+        Group item=Building_Security_System label="Безопасность"
+        Group item=Building_Security_Sensors label="Датчики безопасности"
+    }
+}

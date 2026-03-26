@@ -1,0 +1,114 @@
+# Semantic IoT Overview Layout
+uid: iot_overview
+label: Semantic IoT Dashboard
+group: ""
+slots: {}
+config:
+  label: Semantic IoT Dashboard
+  group: ""
+
+components:
+  - component: oh-block
+    config:
+      title: "🌡️ КЛИМАТИЧЕСКАЯ СИСТЕМА"
+    blocks:
+      - component: oh-grid-row
+        config:
+          gap: 10px
+        components:
+          - component: oh-grid-col
+            config:
+              xs: 12
+              sm: 6
+              md: 4
+            components:
+              - component: oh-card
+                config:
+                  title: Температура
+                  footer: "Внутренняя температура"
+                components:
+                  - component: oh-label-card
+                    config:
+                      item: Climate_Temperature
+                      fontSize: 32
+                      precision: 1
+              - component: oh-card
+                config:
+                  title: Влажность
+                  footer: "Уровень влажности воздуха"
+                components:
+                  - component: oh-label-card
+                    config:
+                      item: Climate_Humidity
+                      fontSize: 32
+              - component: oh-card
+                config:
+                  title: Кондиционирование
+                  footer: "Управление HVAC"
+                components:
+                  - component: oh-toggle-card
+                    config:
+                      item: HVAC_Power_Module
+
+  - component: oh-block
+    config:
+      title: "🔒 СИСТЕМА БЕЗОПАСНОСТИ"
+    blocks:
+      - component: oh-grid-row
+        config:
+          gap: 10px
+        components:
+          - component: oh-grid-col
+            config:
+              xs: 12
+              sm: 6
+              md: 4
+            components:
+              - component: oh-card
+                config:
+                  title: Входная дверь
+                  footer: "Состояние двери"
+                components:
+                  - component: oh-label-card
+                    config:
+                      item: Security_Door_Sensor
+                      fontSize: 28
+              - component: oh-card
+                config:
+                  title: Батарея датчика
+                  footer: "Уровень батареи"
+                components:
+                  - component: oh-label-card
+                    config:
+                      item: Security_Device_Battery
+                      fontSize: 28
+              - component: oh-card
+                config:
+                  title: Аварийное освещение
+                  footer: "Управление светом"
+                components:
+                  - component: oh-toggle-card
+                    config:
+                      item: Security_Lighting
+
+  - component: oh-block
+    config:
+      title: "ℹ️ ИНФОРМАЦИЯ О СИСТЕМЕ"
+    blocks:
+      - component: oh-grid-row
+        config:
+          gap: 10px
+        components:
+          - component: oh-grid-col
+            config:
+              xs: 12
+            components:
+              - component: oh-card
+                config:
+                  title: Статус климата
+                  footer: "Состояние системы климата"
+                components:
+                  - component: oh-label-card
+                    config:
+                      item: Climate_Status
+                      fontSize: 20

@@ -1,0 +1,514 @@
+openapi: 3.0.3
+info:
+  title: Semantic IoT - WoT REST API
+  description: W3C Web of Things REST API for semantic IoT integration with OpenHAB
+  version: 1.0.0
+  contact:
+    name: IoT Project
+    url: http://localhost:8080
+  license:
+    name: CC-BY-4.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+  - url: http://{host}:8080
+    description: Custom host deployment
+    variables:
+      host:
+        default: localhost
+
+paths:
+  /wot/things:
+    get:
+      summary: List all Thing Descriptions
+      description: Get collection of all available WoT Thing Descriptions
+      operationId: listThings
+      parameters:
+        - name: type
+          in: query
+          description: Filter by semantic type (sosa:Sensor, sosa:Actuator, etc.)
+          schema:
+            type: string
+        - name: category
+          in: query
+          description: Filter by category
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Thing collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThingCollection'
+            application/ld+json:
+              schema:
+                $ref: '#/components/schemas/ThingDescription'
+
+  /wot/things/{thingId}:
+    get:
+      summary: Get Thing Description by ID
+      description: Retrieve complete WoT Thing Description
+      operationId: getThingDescription
+      parameters:
+        - name: thingId
+          in: path
+          required: true
+          description: Thing identifier (OpenHAB item name)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Thing Description
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThingDescription'
+            application/ld+json:
+              schema:
+                $ref: '#/components/schemas/ThingDescription'
+        '404':
+          description: Thing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /wot/directory:
+    get:
+      summary: Get Thing Directory Service
+      description: Access the Thing registry with metadata and search capabilities
+      operationId: getDirectory
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: modified_after
+          in: query
+          description: ISO8601 timestamp
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Directory listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DirectoryService'
+
+  /wot/directory/search:
+    get:
+      summary: Semantic search in Thing Directory
+      description: Search for things using semantic queries
+      operationId: searchDirectory
+      parameters:
+        - name: q
+          in: query
+          description: Search query
+          schema:
+            type: string
+        - name: type
+          in: query
+          description: Filter by semantic type
+          schema:
+            type: string
+        - name: category
+          in: query
+          description: Filter by category
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum results (default 20)
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResults'
+
+  /wot-contexts:
+    get:
+      summary: List available JSON-LD contexts
+      description: Get all available JSON-LD context definitions
+      operationId: listContexts
+      responses:
+        '200':
+          description: Available contexts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextsList'
+
+  /wot-contexts/{contextName}:
+    get:
+      summary: Get JSON-LD context
+      description: Retrieve specific JSON-LD context definition
+      operationId: getContext
+      parameters:
+        - name: contextName
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: JSON-LD context
+          content:
+            application/ld+json:
+              schema:
+                type: object
+        '404':
+          description: Context not found
+
+  /wot/validate:
+    post:
+      summary: Validate Thing Description
+      description: Validate TD against WoT schema and best practices
+      operationId: validateTD
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThingDescription'
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResult'
+
+components:
+  schemas:
+    ThingDescription:
+      type: object
+      required:
+        - '@context'
+        - id
+        - title
+      properties:
+        '@context':
+          oneOf:
+            - type: string
+            - type: array
+        type:
+          type: array
+          items:
+            type: string
+          default: ["Thing"]
+        id:
+          type: string
+          format: uri
+        title:
+          type: string
+        description:
+          type: string
+        base:
+          type: string
+          format: uri
+        version:
+          type: object
+          properties:
+            instance:
+              type: string
+        created:
+          type: string
+          format: date-time
+        modified:
+          type: string
+          format: date-time
+        properties:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/PropertyAffordance'
+        actions:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ActionAffordance'
+        events:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/EventAffordance'
+        security:
+          type: array
+          items:
+            type: string
+        securityDefinitions:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/SecurityScheme'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+        '@semantics':
+          type: object
+          description: SOSA/SSN semantic annotations
+
+    PropertyAffordance:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [number, string, boolean, integer, object, array]
+        readOnly:
+          type: boolean
+          default: false
+        writeOnly:
+          type: boolean
+          default: false
+        observable:
+          type: boolean
+          default: true
+        minimum:
+          type: number
+        maximum:
+          type: number
+        default:
+          oneOf:
+            - type: number
+            - type: string
+            - type: boolean
+        forms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Form'
+
+    ActionAffordance:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        input:
+          type: object
+        output:
+          type: object
+        safe:
+          type: boolean
+          default: false
+        idempotent:
+          type: boolean
+          default: false
+        forms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Form'
+
+    EventAffordance:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        data:
+          type: object
+        forms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Form'
+
+    Form:
+      type: object
+      required:
+        - href
+      properties:
+        href:
+          type: string
+        contentType:
+          type: string
+          default: application/json
+        op:
+          oneOf:
+            - type: string
+            - type: array
+          enum:
+            - readproperty
+            - writeproperty
+            - observeproperty
+            - invokeaction
+            - subscribeevent
+
+    SecurityScheme:
+      type: object
+      properties:
+        scheme:
+          type: string
+          enum: [nosec, bearer, basic, oauth2, psk]
+        description:
+          type: string
+
+    Link:
+      type: object
+      required:
+        - href
+      properties:
+        rel:
+          type: string
+        href:
+          type: string
+        type:
+          type: string
+
+    ThingCollection:
+      type: object
+      properties:
+        '@context':
+          type: string
+        type:
+          type: string
+        title:
+          type: string
+        members:
+          type: array
+          items:
+            type: object
+            properties:
+              '@id':
+                type: string
+              title:
+                type: string
+              href:
+                type: string
+        modified:
+          type: string
+          format: date-time
+
+    DirectoryService:
+      type: object
+      properties:
+        '@context':
+          type: string
+        '@type':
+          type: string
+        title:
+          type: string
+        registrationEndpoint:
+          type: string
+          format: uri
+        things:
+          type: array
+          items:
+            $ref: '#/components/schemas/DirectoryEntry'
+        lastUpdated:
+          type: string
+          format: date-time
+        totalCount:
+          type: integer
+
+    DirectoryEntry:
+      type: object
+      properties:
+        '@id':
+          type: string
+          format: uri
+        title:
+          type: string
+        description:
+          type: string
+        href:
+          type: string
+          format: uri
+        categories:
+          type: array
+          items:
+            type: string
+        capabilities:
+          type: array
+          items:
+            type: string
+        created:
+          type: string
+          format: date-time
+        modified:
+          type: string
+          format: date-time
+
+    SearchResults:
+      type: object
+      properties:
+        '@context':
+          type: string
+        query:
+          type: string
+        results:
+          type: array
+          items:
+            type: object
+        totalResults:
+          type: integer
+        executionTime:
+          type: string
+
+    ContextsList:
+      type: object
+      properties:
+        contexts:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              href:
+                type: string
+              description:
+                type: string
+
+    ValidationResult:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        errors:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+        schemaVersion:
+          type: string
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        status:
+          type: integer
+
+  securitySchemes:
+    nosec:
+      type: http
+      scheme: bearer
+      description: No security
+    basicAuth:
+      type: http
+      scheme: basic
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - nosec: []
